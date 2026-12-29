@@ -113,16 +113,5 @@ colab-L4-model-serve/
     └── build_notebooks.py                  # Regenerates all four notebooks from colab_serve/
 ```
 
-## Development & Publishing Releases
-
-```bash
-# Rebuild all four notebooks after editing colab_serve/ or scripts/build_notebooks.py
-python scripts/build_notebooks.py
-
-# Publish a new GitHub Release (attaches ONLY notebooks/colab/*.ipynb + auto Release Notes)
-git tag v1.0.0
-git push origin v1.0.0
-```
-
 ## License
 Released under the [MIT License](LICENSE).
