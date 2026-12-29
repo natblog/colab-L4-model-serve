@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify generated notebooks are in sync
+        run: |
+          python scripts/build_notebooks.py
+          git diff --exit-code notebooks/
+
+      - name: Syntax, package import & notebook hygiene check
+        run: |
+          python -m compileall -q colab_serve clients scripts
+          python - <<'PY'
+          import json
+          import pathlib
+          import re
+          import colab_serve
+
+          pyproject = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          m = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.M)
+          assert m is not None, "version not found in pyproject.toml"
+          assert colab_serve.__version__ == m.group(1), (
+              f"Version mismatch: colab_serve={colab_serve.__version__}, pyproject={m.group(1)}"
+          )
+          expected = [
+              pathlib.Path("notebooks/colab/colab_llama_serve.ipynb"),
+              pathlib.Path("notebooks/colab/colab_llama_serve_ui.ipynb"),
+              pathlib.Path("notebooks/modular/colab_llama_serve_modular.ipynb"),
+              pathlib.Path("notebooks/modular/colab_llama_serve_ui_modular.ipynb"),
+          ]
+          assert list(pathlib.Path("notebooks").glob("*.ipynb")) == []
+          live_cf_re = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com", re.I)
+          key_re = re.compile(r"sk-mycolabai-[A-Za-z0-9_-]{20,}")
+          for p in expected:
+              raw = p.read_text(encoding="utf-8")
+              assert live_cf_re.search(raw) is None, f"Live URL leaked in {p}"
+              assert key_re.search(raw) is None, f"API key leaked in {p}"
+              nb = json.loads(raw)
+              assert nb.get("nbformat") == 4, p
+              for idx, cell in enumerate(nb["cells"]):
+                  if cell.get("cell_type") == "code":
+                      assert cell.get("outputs") == [], f"{p} cell {idx} has outputs"
+                      assert cell.get("execution_count") is None, f"{p} cell {idx} has execution_count"
+                      compile("".join(cell["source"]), f"{p}:cell_{idx}", "exec")
+          print("CI smoke verification passed for all 4 notebooks and colab_serve v" + colab_serve.__version__)
+          PY

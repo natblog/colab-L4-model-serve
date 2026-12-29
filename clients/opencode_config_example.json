@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "colab-llama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Colab L4 llama.cpp",
+      "options": {
+        "baseURL": "https://REPLACE-WITH-YOUR-TUNNEL.trycloudflare.com/v1",
+        "apiKey": "{env:COLAB_LLAMA_API_KEY}"
+      },
+      "models": {
+        "gemma4-12b-fast": {
+          "name": "Gemma 4 12B Fast (UD-Q4_K_XL + MTP, 128k)"
+        },
+        "gemma4-12b": {
+          "name": "Gemma 4 12B Coding + Vision (UD-Q4_K_XL + MTP + MMProj, 128k)"
+        },
+        "muse-1.5-30b": {
+          "name": "Muse Glimmer 1.5 30B (UD-Q4_K_XL + DFlash + MMProj, 128k)"
+        },
+        "qwen3.8-27b": {
+          "name": "Qwen 3.8 27B (UD-Q4_K_XL + MTP + MMProj, 128k)"
+        }
+      }
+    }
+  }
+}

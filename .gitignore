@@ -1,0 +1,45 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Jupyter / Colab checkpoints
+.ipynb_checkpoints/
+
+# Environment variables & local secrets
+.env
+.env.local
+.env.*.local
+
+# Large model weights, downloads & runtime logs
+*.gguf
+models/
+logs/
+*.log
+
+# Local tests (kept locally, not uploaded to GitHub)
+/tests/
+
+# Local AI agent & editor plugin configs
+.agents/
+.agent/
+.claude/
+.cursor/
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

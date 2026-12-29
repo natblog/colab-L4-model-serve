@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag to create or update (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and validate Colab-ready notebooks
+        run: |
+          python scripts/build_notebooks.py
+          python - <<'PY'
+          import json
+          import pathlib
+
+          for rel in (
+              "notebooks/colab/colab_llama_serve.ipynb",
+              "notebooks/colab/colab_llama_serve_ui.ipynb",
+          ):
+              p = pathlib.Path(rel)
+              assert p.is_file(), f"Missing release asset: {rel}"
+              nb = json.loads(p.read_text(encoding="utf-8"))
+              assert nb.get("nbformat") == 4
+              for idx, cell in enumerate(nb["cells"]):
+                  if cell.get("cell_type") == "code":
+                      compile("".join(cell["source"]), f"{rel}:cell_{idx}", "exec")
+              print(f"Verified release asset: {rel} ({p.stat().st_size / 1024:.1f} KB)")
+          PY
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## Colab-Ready Downloads
+
+            Download one of the standalone single-file notebooks below and upload it directly to [Google Colab](https://colab.research.google.com/) (**Runtime → Change runtime type → L4 GPU**):
+
+            - **`colab_llama_serve.ipynb`** — Full 14-cell step-by-step notebook (setup, install, HF browser, server, verification, Cloudflare tunnel, and both UIs).
+            - **`colab_llama_serve_ui.ipynb`** — Compact UI-only notebook (2 self-contained UI cells: Native Colab Forms & interactive `ipywidgets`; auto-installs `llama.cpp` on first run).
+          files: |
+            notebooks/colab/colab_llama_serve.ipynb
+            notebooks/colab/colab_llama_serve_ui.ipynb
